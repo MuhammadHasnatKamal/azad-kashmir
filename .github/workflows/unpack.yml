@@ -1,0 +1,25 @@
+name: Unpack website
+on:
+  push:
+    paths: ['.github/workflows/unpack.yml']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          unzip -q azad-kashmir-3d-website1111.zip -d /tmp/site
+          cp -r /tmp/site/azad-kashmir-3d-website/. .
+          sed -i -e 's|<title>Azad Kashmir in 3D</title>|<title>Dillsekashmir</title>|' -e '/class="brand"/s|<b>Azad Kashmir</b>|<b>Dillsekashmir</b>|' -e '/<footer>/s|<b>Azad Kashmir in 3D</b>|<b>Dillsekashmir</b>|' index.html
+          sed -i '/document.title = /s|Azad Kashmir in 3D|Dillsekashmir|g' js/app.js
+          sed -i '1s|.*|# Dillsekashmir|' README.md
+          test "$(grep -o Dillsekashmir index.html js/app.js | wc -l)" = 5
+          git rm -q azad-kashmir-3d-website1111.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Add Dillsekashmir website files"
+          git push
