@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dillsekashmir</title>
+<meta name="claude:search" content="An interactive 3D satellite map of Azad Kashmir and Jammu & Kashmir. Click a district to open its tehsils, then a tehsil to see post offices, branch offices, postal codes and villages. Separate pages for the map, districts, each district and tehsil, post offices and about. Green, white and saffron, after the Azad Kashmir flag.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore Azad Kashmir on a 3D map: 10 districts, 35 tehsils, post offices, postal codes and villages.">
+<link rel="icon" type="image/svg+xml" href="img/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="img/icon-32.png">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="theme-color" content="#01411c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/fontawesome.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/brands.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="flag" viewBox="0 0 324 216">
+    <path fill="#01411c" d="M0 0h324v216H0z"/>
+    <path fill="#f9a01b" d="M0 0h162v81H0z"/>
+    <path fill="#fff" d="M0 96h324v15H0zM0 126h324v15H0zM0 156h324v15H0zM0 186h324v15H0z"/>
+    <path fill="#fff" d="M255.900 19.700A31 31 0 1 0 270.100 58.500A25.500 25.500 0 1 1 255.900 19.700z"/>
+    <path fill="#fff" d="M264.300 21.500l3.300 8.300 8.900.5-6.900 5.700 2.300 8.600-7.600-4.800-7.500 4.800 2.300-8.600-6.900-5.700 8.900-.5z" transform="rotate(20 264.300 34)"/>
+  </symbol>
+</svg>
+
+<div id="hello" role="status" aria-label="Loading. Dil Se Kashmir">
+  <style>
+    #hello{position:fixed;inset:0;z-index:99;display:grid;place-content:center;justify-items:center;background:radial-gradient(60% 60% at 50% 45%,#17874b 0,#0a5a30 50%,#01411c 100%);color:#fff;transition:opacity .6s,visibility .6s;text-align:center}
+    #hello.bye{opacity:0;visibility:hidden}
+    #wave{display:flex;width:150px;height:100px;position:relative;margin-left:10px}
+    #wave::before{content:"";position:absolute;left:-8px;top:-12px;width:6px;height:168px;border-radius:4px;background:linear-gradient(90deg,#fff,#b9c9be)}
+    #wave::after{content:"";position:absolute;left:-11px;top:-20px;width:12px;height:12px;border-radius:50%;background:#f9a01b}
+    #wave svg{flex:1;height:100%;margin-right:-.5px;animation:wv 1.5s ease-in-out infinite;animation-delay:calc(var(--i)*-.085s)}
+    @keyframes wv{0%,100%{transform:translateY(calc(var(--i)*-.32px))}50%{transform:translateY(calc(var(--i)*.32px))}}
+    #hello .big{font-family:"Noto Nastaliq Urdu",serif;font-weight:700;font-size:clamp(46px,9vw,78px);line-height:2.1;margin-top:44px}
+    #hello b{font-size:22px;font-weight:700}
+    #bar{width:220px;height:5px;border-radius:9px;background:#ffffff33;margin-top:26px;overflow:hidden}#bar i{display:block;height:100%;width:8%;background:#f9a01b;border-radius:9px;transition:width .4s}
+  </style>
+  <div id="wave" aria-hidden="true"></div>
+  <p class="big" lang="ur" dir="rtl">دل سے کشمیر</p>
+  <b>Dil Se Kashmir</b>
+  <div id="bar" aria-hidden="true"><i></i></div>
+</div>
+<script>
+{ // loading screen: shows at once, moves as each file arrives, leaves when the map is ready
+  const W = document.getElementById('wave'), H = document.getElementById('hello'), n = 25, t0 = performance.now(); let h = '';
+  for (let i = 0; i < n; i++) h += `<svg viewBox="${i * 324 / n} 0 ${324 / n} 216" preserveAspectRatio="none" style="--i:${i}"><use href="#flag" width="324" height="216"/></svg>`;
+  W.innerHTML = h; let left = false; const after = [];
+  window.Hello = {
+    step(p) { document.querySelector('#bar i').style.width = p + '%'; },
+    done(f) { if (left) return f && f(); if (f) after.push(f); this.step(100); clearTimeout(this.t); this.t = setTimeout(() => { left = true; H.classList.add('bye'); after.forEach(x => x()); setTimeout(() => H.remove(), 700); }, Math.max(150, 1900 - (performance.now() - t0))); }
+  };
+  setTimeout(() => Hello.done(), 20000);
+}
+</script>
+
+<header class="bar">
+  <a class="brand" href="#map"><svg class="flag"><use href="#flag"/></svg><b>Dillsekashmir</b><span class="ur" lang="ur" dir="rtl">آزاد کشمیر</span></a>
+  <nav aria-label="Pages"><a href="#map" data-p="map">Map</a><a href="#districts" data-p="districts">Districts</a><a href="#postcodes" data-p="postcodes">Post offices</a><a href="#about" data-p="about">About</a></nav>
+</header>
+
+<main>
+<section class="stage" id="p-map" aria-label="3D map of Azad Kashmir">
+  <div class="view" id="view">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div id="labels"></div>
+    <p id="load" role="status" hidden></p>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Area shown">
+      <button id="only" aria-pressed="false">Azad Kashmir only</button><button id="both" aria-pressed="true">Both Kashmirs</button>
+    </div>
+    <div class="zoom">
+      <button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
+      <button id="reset" aria-label="Reset the view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg></button>
+    </div>
+  </div>
+  <div class="side">
+    <div id="home">
+      <h1>Explore Azad Kashmir in 3D</h1>
+      <p class="lede"><span id="npo">443</span> post offices and <span id="nvi">4,500+</span> villages on real satellite terrain, plus <span id="njk">1,589</span> post offices across the Line of Control. Click a district to open it.</p>
+    </div>
+    <div class="find">
+      <input id="q" type="search" placeholder="Search a town, village or postal code" aria-label="Search a town, village or postal code" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits">
+      <ul id="hits" role="listbox" hidden></ul>
+    </div>
+    <div id="chips"></div>
+    <div id="panel" hidden tabindex="-1"></div>
+  </div>
+  <p class="hint">Drag to turn the map</p>
+  <a class="credit" href="#about">Disputed territory. Sources and credits</a>
+</section>
+<div id="p-districts" class="dist" hidden>
+  <header class="top">
+    <h1>Districts</h1>
+    <p>Choose a side, then open a district for its areas, post offices and postal codes.</p>
+    <div class="pick">
+      <label><input type="checkbox" id="ca" checked><span><b>Azad Kashmir</b><small>10 districts in 3 divisions</small></span></label>
+      <label><input type="checkbox" id="cj"><span><b>Jammu &amp; Kashmir</b><small>20 districts in 2 divisions</small></span></label>
+      <input id="dq" type="search" placeholder="Find a district" aria-label="Find a district">
+    </div>
+  </header>
+  <p id="dn" role="status"></p>
+  <div id="groups"></div>
+</div>
+
+<div id="p-area" hidden></div>
+
+<div id="p-postcodes" class="dist" hidden>
+  <header class="top">
+    <h1>Post offices</h1>
+    <p>Choose a side, then a district, to see every post office and its postal code.</p>
+    <div class="pick" id="sides">
+      <a href="#post-azad" data-s="azad"><b>Azad Kashmir</b><small id="n-azad"></small></a>
+      <a href="#post-jammu" data-s="jammu"><b>Jammu &amp; Kashmir</b><small id="n-jammu"></small></a>
+      <input id="pq" type="search" placeholder="Search name or postal code" aria-label="Search name or postal code">
+    </div>
+  </header>
+  <div id="po" class="posts"></div>
+</div>
+
+<div id="p-about" hidden>
+<section class="about">
+  <div>
+    <h1>About Azad Kashmir</h1>
+    <p>Azad Jammu and Kashmir is a self-governing territory administered by Pakistan, with its capital at Muzaffarabad, where the Neelum and Jhelum rivers meet. The Line of Control separates it from Jammu and Kashmir administered by India.</p>
+    <dl class="facts">
+      <div><dt>Population, 2023 census</dt><dd>4.33 million</dd></div>
+      <div><dt>Area</dt><dd>13,297 km²</dd></div>
+      <div><dt>Divisions</dt><dd>3</dd></div>
+      <div><dt>Union councils</dt><dd>278</dd></div>
+    </dl>
+  </div>
+  <figure>
+    <svg class="bigflag" role="img" aria-label="Flag of Azad Kashmir"><use href="#flag"/></svg>
+    <figcaption>
+      <b>The flag</b>, adopted in 1975. The green field stands for the Muslim majority and the gold corner for religious minorities. The white stripes are the snow-covered mountains, and the green between them is the Valley of Kashmir.
+    </figcaption>
+  </figure>
+</section>
+<section class="dev">
+  <div>
+    <p>Website developer</p>
+    <h2>Muhammad Hasnat Kamal</h2>
+    <p>I made this website so the people of Kashmir can see how big Kashmir really is, and everything it holds: its valleys, districts, tehsils, villages and post offices.</p>
+    <p class="say">Find your own village on the map, and show it to someone who calls Kashmir home.</p>
+  </div>
+  <ul>
+    <li><a href="https://www.facebook.com/mhasnatkamal" target="_blank" rel="noopener"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i><span>Facebook</span></a></li>
+    <li><a href="https://www.linkedin.com/in/muhammadhasnatkamal/" target="_blank" rel="noopener"><i class="fa-brands fa-linkedin-in" aria-hidden="true"></i><span>LinkedIn</span></a></li>
+    <li><a href="https://www.instagram.com/m.hasnatkamal/" target="_blank" rel="noopener"><i class="fa-brands fa-instagram" aria-hidden="true"></i><span>Instagram</span></a></li>
+  </ul>
+</section>
+<section class="foot-in">
+  <div class="stripes" aria-hidden="true"></div>
+  <div class="foot">
+    <p><b>Disputed territory.</b> The final status of Jammu and Kashmir has not been settled. Lines on this map show present control and are not an endorsement of any claim.</p>
+    <p><b>Accuracy.</b> Dashed tehsil lines are estimated from the terrain because no public boundary was found. Some map pins show the village or its main post office rather than the exact building. “Active” means the office is on the current Pakistan Post or India Post list, or has been confirmed. Azad Kashmir village branches come from an older directory, so one without a status may have closed. Confirm a code with Pakistan Post or India Post before important mail.</p>
+    <p><b>Sources.</b> Satellite: contains modified Copernicus Sentinel data 2019 to 2025. Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>. Borders © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Post offices: <a href="https://www.pakpost.gov.pk/postcodes.php">Pakistan Post</a>, <a href="https://www.postalpinzipcodes.com/">postalpinzipcodes.com</a>, India Post via data.gov.in. Places: <a href="https://www.geonames.org/">GeoNames</a> (CC BY). Population: AJ&amp;K Bureau of Statistics.</p>
+  </div>
+</section>
+</div>
+</main>
+
+<footer><p><b>Dillsekashmir</b>, developed by <a href="#about" style="margin:0">Muhammad Hasnat Kamal</a></p><p><a href="#map">Map</a> <a href="#districts">Districts</a> <a href="#postcodes">Post offices</a> <a href="#about">About and sources</a></p></footer>
+
+<script src="data/places.js"></script>
+<script src="data/postoffices.js"></script><script>Hello.step(18)</script>
+<script src="data/info.js"></script>
+<script src="data/addresses.js"></script>
+<script src="data/status.js"></script>
+<script src="data/thumbs.js"></script><script>Hello.step(38)</script>
+<script src="js/three.min.js"></script><script>Hello.step(48)</script>
+<script src="js/OrbitControls.js"></script>
+<script src="js/LineSegmentsGeometry.js"></script>
+<script src="js/LineMaterial.js"></script>
+<script src="js/LineSegments2.js"></script>
+<script src="data/terrain.js"></script><script>Hello.step(70)</script>
+<script src="data/mesh.js"></script><script>Hello.step(84)</script>
+<script src="js/map.js"></script><script>Hello.step(90)</script>
+<script src="js/app.js"></script>
+</body>
+</html>
